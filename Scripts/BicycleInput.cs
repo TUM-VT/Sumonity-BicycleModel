@@ -19,6 +19,7 @@ namespace BikeURP
 
         private float _steer;
     private float _throttle;
+    private BicycleSumoController sumoController; // Reference to SUMO controller if present
 
         void Reset()
         {
@@ -28,11 +29,20 @@ namespace BikeURP
         void Awake()
         {
             if (!controller) controller = GetComponent<BicyclePhysicsController>();
+            
+            // Check if SUMO controller is present
+            sumoController = GetComponent<BicycleSumoController>();
         }
 
         void Update()
         {
             if (!controller) return;
+            
+            // Disable manual input if SUMO controller is active
+            if (sumoController != null && sumoController.IsSumoControlled())
+            {
+                return; // SUMO is controlling the vehicle, ignore manual input
+            }
 
             // Steering smoother
             if (useDigitalSteer)
@@ -69,7 +79,15 @@ namespace BikeURP
             if (!controller) return;
             var speed = controller.GetSpeedKph();
             GUI.Label(new Rect(10, 10, 400, 20), $"Speed: {speed:F1} kph");
-            GUI.Label(new Rect(10, 30, 500, 20), "Controls: A/D steer, W/S throttle, Space brake");
+            
+            // Show control mode
+            string controlMode = "Manual";
+            if (sumoController != null && sumoController.IsSumoControlled())
+            {
+                controlMode = "SUMO";
+            }
+            GUI.Label(new Rect(10, 30, 500, 20), $"Control Mode: {controlMode}");
+            GUI.Label(new Rect(10, 50, 500, 20), "Controls: A/D steer, W/S throttle, Space brake");
         }
 #endif
     }
